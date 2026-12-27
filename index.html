@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f5ef">
+<title>À deux — suivi d'objectifs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f5ef; --card:#fffefb; --ink:#24403a; --soft:#5a6f69; --line:rgba(61,105,93,.14);
+  --sage:#dbe8dc; --mint:#e4f3ec; --euca:#3f7565; --mist:#dfeaf3; --sky:#3e6c93; --warn:#f6e8d3; --warnink:#7d5318;
+  --late:#f5dfda; --lateink:#94412f; --r:22px; --shadow:0 8px 30px rgba(52,88,78,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 0 0,var(--mint),transparent 40%),radial-gradient(circle at 100% 10%,var(--mist),transparent 40%),var(--bg);
+  background-attachment:fixed;color:var(--ink);font:400 16px/1.5 Nunito,system-ui,sans-serif;font-variant-numeric:tabular-nums;min-height:100vh}
+h1,h2,h3{margin:0;line-height:1.25} h1{font-size:1.25rem;font-weight:800} h2{font-size:1.15rem} h3{font-size:1rem}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:.5rem 1rem;font-weight:700;cursor:pointer;transition:transform .15s,background .2s,box-shadow .2s}
+button:hover{box-shadow:var(--shadow);transform:translateY(-1px)} button:active{transform:scale(.97)}
+button.primary{background:var(--euca);color:#fff;border-color:transparent}
+button.ghost{background:transparent} button.danger{color:var(--lateink)} button.small{padding:.25rem .7rem;font-size:.85rem}
+:focus-visible{outline:3px solid #7fa9cb;outline-offset:2px}
+input,select,textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:.6rem .8rem}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:.85rem;font-weight:700;color:var(--soft);margin-bottom:.7rem}
+label>input,label>select,label>textarea{margin-top:.25rem;font-weight:400;color:var(--ink)}
+header{max-width:1100px;margin:0 auto;padding:1rem 1rem .5rem;display:grid;gap:.75rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.selects{display:flex;gap:.5rem} .selects select{width:auto;border-radius:999px}
+#period{max-width:220px}
+.sync{font-size:.8rem;color:var(--soft)} .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7db59a;margin-right:5px}
+.dot.off{background:#d9a35b}
+nav{display:flex;gap:.4rem;background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:999px;padding:.3rem}
+nav button{flex:1;border:0;background:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav button[aria-current=page]{background:var(--sage)}
+main{max-width:1100px;margin:0 auto;padding:.5rem 1rem 3rem;display:grid;gap:1rem}
+.grid{display:grid;gap:1rem;align-items:start} .two{grid-template-columns:1fr 1fr}
+@media(min-width:880px){.cols{grid-template-columns:1.15fr .85fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1.1rem;box-shadow:var(--shadow);min-width:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.muted{color:var(--soft);font-size:.85rem}
+.banner{border-radius:var(--r);padding:.8rem 1.1rem;background:var(--mist);display:flex;gap:.75rem;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.banner.warn{background:var(--warn);color:var(--warnink)} .banner.late{background:var(--late);color:var(--lateink)}
+.badge{display:inline-block;border-radius:999px;padding:.1rem .65rem;font-size:.78rem;font-weight:800;white-space:nowrap;background:#eeece5;color:var(--soft)}
+.b-ok{background:var(--sage);color:#2d5c47} .b-wip{background:var(--mist);color:#2f5a7d} .b-late{background:var(--late);color:var(--lateink)}
+.goal{border-top:1px solid var(--line);padding:.85rem 0} .goal:first-of-type{border-top:0}
+.bar{height:10px;border-radius:99px;background:#ecefe8;overflow:hidden;margin:.45rem 0 .25rem}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8fbfa8,#8ab3d3);transition:width .6s}
+.periods{display:grid;grid-template-columns:repeat(6,1fr);gap:.35rem;margin-top:.7rem}
+@media(min-width:880px){.periods{grid-template-columns:repeat(8,1fr)}}
+.periods button{border-radius:12px;padding:.3rem 0;font-size:.72rem;line-height:1.25;background:#f3f2ec}
+.periods button.b-ok{background:var(--sage)} .periods button.b-wip{background:var(--mist)} .periods button.b-late{background:var(--late)}
+.periods button[aria-pressed=true]{outline:2px solid var(--euca);outline-offset:1px}
+.moods{display:flex;gap:.4rem;flex-wrap:wrap;margin:.3rem 0 .8rem}
+.moods button[aria-pressed=true]{background:var(--sage);border-color:var(--euca)}
+.photo{max-width:100%;max-height:240px;border-radius:16px;display:block;margin:.4rem 0}
+.empty{text-align:center;padding:1.5rem .5rem;color:var(--soft)} .empty svg{width:44px;height:44px}
+.timeline{border-left:2px solid var(--sage);margin-left:.4rem;padding-left:1rem;display:grid;gap:.8rem;margin-top:.8rem}
+.note{white-space:pre-wrap;overflow-wrap:anywhere;margin:.35rem 0}
+.chart{width:100%;height:auto;display:block}
+.chart text{font:600 10px Nunito,sans-serif;fill:var(--soft)}
+dialog{border:1px solid var(--line);border-radius:var(--r);padding:1.25rem;width:min(520px,94vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(30,60,50,.2)}
+dialog::backdrop{background:rgba(36,64,58,.28);backdrop-filter:blur(3px)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);background:var(--ink);color:#fff;border-radius:99px;padding:.55rem 1.1rem;opacity:0;pointer-events:none;transition:.25s;z-index:9;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+svg.ic{width:18px;height:18px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:700px){
+  nav{position:fixed;left:.6rem;right:.6rem;bottom:calc(.6rem + env(safe-area-inset-bottom));z-index:5;box-shadow:var(--shadow);background:rgba(255,254,251,.96)}
+  nav button{min-height:48px;padding:.4rem}
+  main{padding-bottom:6rem} .two{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>À deux</h1><div class="sync" id="sync" aria-live="polite"></div></div>
+    <div class="selects">
+      <select id="year" aria-label="Année"></select>
+      <select id="period" aria-label="Quinzaine"></select>
+      <button id="settingsBtn" aria-label="Paramètres"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+    </div>
+  </div>
+  <nav id="nav"></nav>
+</header>
+<main id="view"></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+
+<script type="module">
+/* =========================================================
+   1. CONFIGURATION — collez ici l'objet fourni par Firebase.
+   Tant qu'il est vide, l'application tourne en mode démo local.
+   ========================================================= */
+const FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  databaseURL: "",   // indispensable, ex. https://xxx-default-rtdb.europe-west1.firebasedatabase.app
+  projectId: "",
+  appId: ""
+};
+const SDK = "https://www.gstatic.com/firebasejs/12.15.0";
+const GRACE_DAYS = 3;            // jours de tolérance après le point d'étape avant « En retard »
+const LS = { data:"duo.data.v1", me:"duo.me", key:"duo.spaceKey" };
+const CLOUD = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.databaseURL);
+
+/* =========================================================
+   2. OUTILS
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => "g" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const num = v => v === "" || v == null || isNaN(Number(String(v).replace(",","."))) ? null : Number(String(v).replace(",","."));
+const fmt = n => n == null ? "—" : Number(n).toLocaleString("fr-FR",{maximumFractionDigits:2});
+const day = d => d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
+const stamp = t => t ? new Date(t).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : "—";
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k,v) => { try { localStorage.setItem(k,v); return true; } catch { return false; } };
+const hash = s => { let h = 2166136261; for (const c of "duo:"+s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h>>>0).toString(16); };
+let toastTimer;
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2600); }
+
+const OWNERS = ["a","b"];
+const MOODS = [["1","🌧️","Difficile"],["2","🌥️","Mitigé"],["3","🌤️","Correct"],["4","☀️","Bien"],["5","🌻","Radieux"]];
+const STATUSES = ["Pas commencé","En cours","Presque","Atteint"];
+const CATEGORIES = ["Lecture","Sport / Poids","Finance","Études / Travail","Perso"];
+const SPROUT = `<svg class="ic" style="width:44px;height:44px" viewBox="0 0 24 24"><path d="M12 21v-8M12 13C12 9 9 7 4 7c0 4 3 6 8 6zM12 11c0-4 3-7 8-7 0 5-3 7-8 7z"/></svg>`;
+
+/* =========================================================
+   3. QUINZAINES — 24 périodes par an, identifiant « 2027-01-A »
+   Le point d'étape d'une période est le début de la suivante.
+   ========================================================= */
+function checkpoint(year, i){          // i = 0..24 ; 24 = début de l'année suivante
+  const [d1,d2] = state.settings.periodDays;
+  return new Date(year, Math.floor(i/2), i%2 ? d2 : d1);
+}
+function periods(year){
+  return Array.from({length:24},(_,i)=>{
+    const start = checkpoint(year,i), due = checkpoint(year,i+1), end = new Date(due); end.setDate(end.getDate()-1);
+    const month = start.toLocaleDateString("fr-FR",{month:"short"});
+    return { i, id:`${year}-${String(Math.floor(i/2)+1).padStart(2,"0")}-${i%2?"B":"A"}`, start, end, due, short:`${month} ${i%2?2:1}`, label:`${day(start)} – ${day(end)}` };
+  });
+}
+const today = () => { const d=new Date(); d.setHours(0,0,0,0); return d; };
+function currentPeriod(){
+  const t = today();
+  for (const y of [t.getFullYear(), t.getFullYear()-1]) { const p = periods(y).find(p => t>=p.start && t<p.due); if (p) return {...p, year:y}; }
+  return {...periods(t.getFullYear())[0], year:t.getFullYear()};
+}
+function findPeriod(id){ return periods(Number(id.slice(0,4))).find(p=>p.id===id); }
+
+/** Statut d'une période pour une personne : [texte, classe CSS] */
+function status(owner, p){
+  const r = state.recaps[`${owner}_${p.id}`], t = today();
+  if (r?.locked) return ["Validé","b-ok"];
+  const limit = new Date(p.due); limit.setDate(limit.getDate()+GRACE_DAYS);
+  const tracked = r || (state.settings.startDate && p.due > new Date(state.settings.startDate+"T00:00"));
+  if (t > limit && tracked) return ["En retard","b-late"];
+  if (r) return ["En cours","b-wip"];
+  if (t > limit) return ["Hors suivi",""];
+  return ["À faire",""];
+}
+
+/* =========================================================
+   4. DONNÉES : schéma { settings, users, goals, recaps }
+   ========================================================= */
+const emptyState = () => ({
+  settings:{ periodDays:[1,15], startDate:"" },
+  users:{ a:{name:"Personne A",pin:""}, b:{name:"Personne B",pin:""} },
+  goals:{}, recaps:{}
+});
+/** Complète et nettoie des données venant de Firebase, d'un import ou du navigateur. */
+function normalize(raw){
+  const s = emptyState(); raw = raw || {};
+  Object.assign(s.settings, raw.settings||{});
+  const [d1,d2] = (s.settings.periodDays||[1,15]).map(Number);
+  s.settings.periodDays = d1>=1 && d2>d1 && d2<=28 ? [d1,d2] : [1,15];
+  for (const o of OWNERS) Object.assign(s.users[o], raw.users?.[o]||{});
+  const safe = k => /^[\w-]+$/.test(k);
+  for (const [k,g] of Object.entries(raw.goals||{}))
+    if (safe(k) && g && OWNERS.includes(g.owner)) s.goals[k] = {...g, id:k, title:String(g.title||"Sans titre")};
+  for (const [k,r] of Object.entries(raw.recaps||{}))
+    if (safe(k) && r && OWNERS.includes(r.owner) && /^\d{4}-\d\d-[AB]$/.test(r.periodId))
+      s.recaps[k] = {...r, values:r.values||{}, photo:/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(r.photo||"")?r.photo:""};
+  return s;
+}
+
+let state = emptyState(), db = null, online = !CLOUD, lastSync = null, syncError = "";
+
+/* Toutes les écritures passent ici : { "goals/id": objet | null, ... } */
+async function write(patch){
+  for (const [path,val] of Object.entries(patch)) {
+    const [col,key] = path.split("/");
+    if (val === null) delete state[col][key]; else state[col][key] = val;
+  }
+  if (db) {
+    render();
+    try { await db.update(patch); lastSync = Date.now(); syncError=""; }
+    catch(e){ console.error(e); syncError = "Écriture refusée : vérifiez la clé et les règles"; toast(syncError); }
+  } else {
+    if (!lsSet(LS.data, JSON.stringify(state))) toast("Stockage du navigateur plein : exportez puis retirez des photos");
+    lastSync = Date.now(); render();
+  }
+  renderSync();
+}
+async function replaceAll(data){
+  const next = normalize(data), patch = {};
+  for (const col of ["goals","recaps"]) {
+    for (const k in state[col]) patch[`${col}/${k}`] = null;
+    for (const k in next[col]) patch[`${col}/${k}`] = next[col][k];
+  }
+  for (const col of ["settings","users"]) for (const k in next[col]) patch[`${col}/${k}`] = next[col][k];
+  await write(patch);
+}
+
+async function connect(){
+  const key = lsGet(LS.key);
+  if (!CLOUD || !key) {
+    const saved = lsGet(LS.data);
+    try { state = saved ? normalize(JSON.parse(saved)) : demoData(); } catch { state = demoData(); }
+    online = !CLOUD; render();
+    if (CLOUD) askKey();
+    return;
+  }
+  try {
+    const [{initializeApp}, F] = await Promise.all([import(`${SDK}/firebase-app.js`), import(`${SDK}/firebase-database.js`)]);
+    const base = F.getDatabase(initializeApp(FIREBASE_CONFIG));
+    const root = F.ref(base, `spaces/${key}`);
+    db = { update: patch => F.update(root, patch) };
+    F.onValue(F.ref(base,".info/connected"), s => { online = !!s.val(); renderSync(); });
+    let first = true;
+    F.onValue(root, snap => {
+      state = normalize(snap.val()); lastSync = Date.now(); syncError = "";
+      if (first) { first=false; if (!state.settings.startDate) write({"settings/startDate": isoDay(today())}); }
+      softRender();
+    }, err => { console.error(err); syncError = "Accès refusé : clé ou règles incorrectes"; renderSync(); });
+  } catch(e) {
+    console.error(e); db = null; syncError = "Firebase injoignable : mode local";
+    state = normalize(JSON.parse(lsGet(LS.data)||"null")); render();
+  }
+}
+const isoDay = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+
+/* =========================================================
+   5. JEU DE DONNÉES FICTIVES (10 quinzaines avant aujourd'hui)
+   ========================================================= */
+function demoData(){
+  const s = emptyState(); state = s;           // periods() lit state.settings
+  const now = currentPeriod();
+  const all = [...periods(now.year-1), ...periods(now.year), ...periods(now.year+1)];
+  const at = all.findIndex(p=>p.id===now.id), past = all.slice(at-10, at);
+  s.settings.startDate = isoDay(past[0].start);
+  s.users.a.name = "Alex"; s.users.b.name = "Camille";
+  const G = (id,owner,title,category,type,start,target,unit,extra={}) =>
+    s.goals[id] = {id,owner,title,category,type,start,current:start,target,unit,direction:target<start?"down":"up",frequency:"",archived:false,updatedAt:Date.now(),updatedBy:owner,...extra};
+  const series = {
+    gread:[5,8,7,10,12,11,13,14,12,15], gweight:[77,76.4,76.1,75.2,74.8,74.9,73.9,73.1,72.8,72.2],
+    gsave:[150,300,520,640,800,990,1150,1300,1500,1720], grun:[6,8,9,11,10,13,14,15,17,18],
+    gyoga:[1,1,2,2,3,2,3,3,4,3], gpages:[60,130,210,260,340,420,480,560,650,720]
+  };
+  G("gread","a","Lire 15 min par jour","Lecture","habit",0,15,"min",{frequency:"par jour"});
+  G("gweight","a","Atteindre 70 kg","Sport / Poids","numeric",78,70,"kg");
+  G("gsave","a","Épargner 3 000 €","Finance","numeric",0,3000,"€");
+  G("grun","b","Courir 20 km par semaine","Sport / Poids","habit",0,20,"km",{frequency:"par semaine"});
+  G("gyoga","b","Yoga 4 fois par semaine","Perso","habit",0,4,"séances",{frequency:"par semaine"});
+  G("gpages","b","Lire 2 000 pages","Lecture","numeric",0,2000,"pages");
+  const notes = ["Bon démarrage, la routine du soir aide.","Semaine chargée, un peu décroché le week-end.","On garde le rythme, petit ajustement sur les horaires.","Fière de la régularité !","Fatigue : objectif allégé pour la suite."];
+  past.forEach((p,i) => OWNERS.forEach((o,j) => {
+    if (i===9 && o==="b") return;               // un bilan manquant, pour voir le rappel
+    const values = {};
+    for (const g of Object.values(s.goals)) if (g.owner===o) { values[g.id]=series[g.id][i]; g.current=series[g.id][i]; }
+    s.recaps[`${o}_${p.id}`] = {owner:o,periodId:p.id,mood:[3,2,4,4,3,5,4,4,3,5][(i+j*3)%10],note:notes[(i+j*2)%5],values,photo:"",locked:true,updatedAt:p.due.getTime(),updatedBy:o};
+  }));
+  return s;
+}
+
+/* =========================================================
+   6. ÉTAT D'INTERFACE
+   ========================================================= */
+const ui = { tab:"a", year:new Date().getFullYear(), period:null, filterOwner:"all", filterMonth:"all" };
+const drafts = {};                         // saisies de bilan non enregistrées
+let me = OWNERS.includes(lsGet(LS.me)) ? lsGet(LS.me) : "a";
+const name = o => state.users[o].name;
+const selected = () => periods(ui.year).find(p=>p.id===ui.period) || periods(ui.year)[0];
+
+/* =========================================================
+   7. CALCULS
+   ========================================================= */
+function progress(g, value = g.current){
+  if (g.type==="status") return Math.round(Math.max(0,STATUSES.indexOf(value))/3*100);
+  const s=Number(g.start)||0, t=Number(g.target), v=num(value) ?? s;
+  if (t===s) return v===t?100:0;
+  return Math.round(Math.min(1,Math.max(0,(v-s)/(t-s)))*100);
+}
+const goalsOf = (o, archived=false) => Object.values(state.goals).filter(g=>g.owner===o && !!g.archived===archived).sort((a,b)=>a.title.localeCompare(b.title,"fr"));
+const recapsOf = o => Object.values(state.recaps).filter(r=>r.owner===o).sort((a,b)=>a.periodId.localeCompare(b.periodId));
+const historyOf = g => recapsOf(g.owner).filter(r=>r.periodId.slice(0,4)<=String(ui.year) && r.values[g.id]!=null).slice(-24).map(r=>({id:r.periodId,v:r.values[g.id]}));
+const average = list => list.length ? Math.round(list.reduce((a,b)=>a+b,0)/list.length) : null;
+const shortId = id => { const p=findPeriod(id); return p ? `${day(p.start)} ${id.slice(2,4)}` : id; };
+
+/* =========================================================
+   8. GRAPHIQUES (SVG fait main, sans bibliothèque)
+   ========================================================= */
+function lineChart(labels, series, {target=null, label=""}={}){
+  const W=420,H=170,L=42,R=10,T=12,B=24;
+  const all = series.flatMap(s=>s.values).filter(v=>v!=null); if (target!=null) all.push(target);
+  let lo=Math.min(...all), hi=Math.max(...all); if (lo===hi){lo-=1;hi+=1}
+  const x=i=> labels.length<2 ? (L+W-R)/2 : L+i*(W-L-R)/(labels.length-1);
+  const y=v=> T+(hi-v)*(H-T-B)/(hi-lo);
+  let out = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">`;
+  for (const v of [lo,(lo+hi)/2,hi]) out += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e8ebe4"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${fmt(Math.round(v*10)/10)}</text>`;
+  if (target!=null) out += `<line x1="${L}" x2="${W-R}" y1="${y(target)}" y2="${y(target)}" stroke="#c99a5b" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  for (const s of series){
+    const pts = s.values.map((v,i)=>v==null?null:[x(i),y(v),v,i]).filter(Boolean);
+    out += `<polyline fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts.map(p=>p[0]+","+p[1]).join(" ")}"/>`;
+    for (const p of pts) out += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#fffefb" stroke="${s.color}" stroke-width="2"><title>${esc((s.name?s.name+" · ":"")+labels[p[3]]+" : "+fmt(p[2]))}</title></circle>`;
+  }
+  if (labels.length) out += `<text x="${L}" y="${H-5}">${esc(labels[0])}</text>`;
+  if (labels.length>1) out += `<text x="${W-R}" y="${H-5}" text-anchor="end">${esc(labels.at(-1))}</text>`;
+  return out+"</svg>";
+}
+function chartsCard(o){
+  const items = goalsOf(o).filter(g=>g.type!=="status").map(g=>{
+    const h = historyOf(g); if (!h.length) return "";
+    const first=Number(g.start)||0, last=h.at(-1).v, delta=Math.round((last-first)*100)/100;
+    return `<div class="goal"><h3>${esc(g.title)}</h3>
+      <div class="muted">Avant : ${fmt(first)} → Après : <b>${fmt(last)} ${esc(g.unit)}</b> (${delta>0?"+":""}${fmt(delta)}) · cible ${fmt(g.target)} en pointillés</div>
+      ${lineChart(h.map(p=>shortId(p.id)), [{values:h.map(p=>p.v),color:"#4c8a76"}], {target:Number(g.target),label:"Évolution : "+g.title})}</div>`;
+  }).join("");
+  return `<section class="card"><h2>Évolution</h2>${items || `<div class="empty">${SPROUT}<p>Les courbes apparaîtront après votre premier bilan chiffré.</p></div>`}</section>`;
+}
+
+/* =========================================================
+   9. VUES
+   ========================================================= */
+function goalRow(g, mine){
+  const pct = progress(g);
+  const detail = g.type==="status" ? esc(g.current||STATUSES[0])
+    : `${fmt(g.current)} / ${fmt(g.target)} ${esc(g.unit)} ${esc(g.frequency)}${g.type==="numeric"?` · départ ${fmt(g.start)} (${g.direction==="down"?"à descendre":"à atteindre"})`:""}`;
+  return `<div class="goal">
+    <div class="row"><h3>${esc(g.title)}</h3><span class="badge">${esc(g.category)}</span></div>
+    <div class="bar" role="progressbar" aria-label="${esc(g.title)}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    <div class="row muted"><span>${detail}</span><b>${pct} %</b></div>
+    <div class="row muted"><span>Modifié par ${esc(name(g.updatedBy||g.owner))} · ${stamp(g.updatedAt)}</span>
+    ${mine?`<span><button class="small ghost" data-act="editGoal" data-id="${g.id}">Modifier</button>
+      <button class="small ghost" data-act="archive" data-id="${g.id}">${g.archived?"Restaurer":"Archiver"}</button>
+      <button class="small ghost danger" data-act="delGoal" data-id="${g.id}">Supprimer</button></span>`:""}</div></div>`;
+}
+
+function calendarCard(o){
+  return `<section class="card"><div class="row"><h2>Calendrier ${ui.year}</h2><span class="muted">${periods(ui.year).filter(p=>state.recaps[`${o}_${p.id}`]?.locked).length} / 24 validés</span></div>
+  <div class="periods">${periods(ui.year).map(p=>{const [t,c]=status(o,p);
+    return `<button class="${c}" data-act="period" data-id="${p.id}" aria-pressed="${p.id===ui.period}" title="${p.label} : ${t}">${p.short}<br>${c==="b-ok"?"✓":c==="b-late"?"!":c==="b-wip"?"…":"·"}</button>`}).join("")}</div>
+  <p class="muted">✓ Validé · … En cours · ! En retard · · À faire / hors suivi</p></section>`;
+}
+
+function recapCard(o){
+  const p=selected(), key=`${o}_${p.id}`, saved=state.recaps[key], mine=o===me;
+  const [st,cls]=status(o,p);
+  const head = `<div class="row"><h2>Recap · ${p.label}</h2><span class="badge ${cls}">${st}</span></div><div class="muted">Point d'étape le ${day(p.due)}</div>`;
+  const author = saved ? `<p class="muted">Enregistré par ${esc(name(saved.updatedBy||o))} · ${stamp(saved.updatedAt)}</p>` : "";
+  if (!mine || saved?.locked)
+    return `<section class="card" id="recap">${head}${saved?recapBody(saved):`<div class="empty">${SPROUT}<p>Pas encore de bilan pour cette quinzaine.</p></div>`}${author}
+      ${mine?`<button data-act="unlock">Déverrouiller pour modifier</button>`:""}</section>`;
+  if (p.start > today()) return `<section class="card" id="recap">${head}<p class="muted">Cette quinzaine n'a pas encore commencé.</p></section>`;
+  const d = drafts[key] || saved || {values:{},note:"",mood:0,photo:""};
+  const fields = goalsOf(o).map(g=> g.type==="status"
+    ? `<label>${esc(g.title)}<select data-goal="${g.id}">${STATUSES.map(s=>`<option ${(d.values[g.id]??g.current)===s?"selected":""}>${s}</option>`).join("")}</select></label>`
+    : `<label>${esc(g.title)} (${esc(`${g.unit} ${g.frequency}`.trim())})<input data-goal="${g.id}" inputmode="decimal" value="${esc(d.values[g.id]??"")}" placeholder="Actuel : ${fmt(g.current)}"></label>`).join("");
+  return `<section class="card" id="recap">${head}
+    <form id="recapForm" data-key="${key}">${fields || `<p class="muted">Ajoutez un objectif pour saisir vos métriques.</p>`}
+      <label>Ressenti de la quinzaine</label>
+      <div class="moods">${MOODS.map(([v,e,t])=>`<button type="button" data-act="mood" data-v="${v}" aria-pressed="${String(d.mood)===v}">${e} ${t}</button>`).join("")}</div>
+      <label>Réussites, blocages, ajustements<textarea name="note" maxlength="4000">${esc(d.note)}</textarea></label>
+      <label>Photo souvenir (facultative)<input type="file" name="photo" accept="image/*"></label>
+      ${d.photo?`<img class="photo" src="${d.photo}" alt="Photo du bilan"><button type="button" class="small ghost danger" data-act="noPhoto">Retirer la photo</button>`:""}
+      <div class="row" style="margin-top:.6rem"><button type="submit" name="save">Enregistrer le brouillon</button>
+      <button type="submit" name="lock" class="primary">Verrouiller le recap</button></div>${author}
+    </form></section>`;
+}
+
+function recapBody(r){
+  const mood = MOODS.find(m=>m[0]===String(r.mood));
+  const vals = Object.entries(r.values).map(([id,v])=>{const g=state.goals[id]; return g?`<div class="row"><span>${esc(g.title)}</span><b>${typeof v==="number"?fmt(v):esc(v)} ${esc(g.type==="status"?"":g.unit)}</b></div>`:""}).join("");
+  return `<p>${mood?`${mood[1]} ${mood[2]}`:""}</p>${vals}<p class="note">${esc(r.note)}</p>${r.photo?`<img class="photo" src="${r.photo}" alt="Photo du bilan">`:""}`;
+}
+
+function reminder(){
+  // Le plus récent bilan passé non validé, sinon l'échéance qui approche.
+  const now=currentPeriod(), list=[...periods(now.year-1),...periods(now.year)];
+  const at=list.findIndex(p=>p.id===now.id), prev=list[at-1];
+  const late=list.slice(0,at).filter(p=>status(me,p)[0]==="En retard");
+  const go=(p,cls,text)=>`<div class="banner ${cls}"><span>${text}</span><button class="small" data-act="goto" data-id="${p.id}">Faire le recap</button></div>`;
+  if (prev && !state.recaps[`${me}_${prev.id}`]?.locked && status(me,prev)[0]!=="Hors suivi") {
+    const l=status(me,prev)[0]==="En retard";
+    return go(prev, l?"late":"warn", `${esc(name(me))}, le point du ${day(prev.due)} ${l?"est en retard":"est à faire"}${late.length>1?` (${late.length} bilans en retard)`:""}.`);
+  }
+  if (late.length) return go(late.at(-1),"late",`${late.length} bilan(s) en retard.`);
+  const left=Math.round((now.due-today())/864e5);
+  return left<=3 && !state.recaps[`${me}_${now.id}`]?.locked ? go(now,"warn",`Point d'étape dans ${left} jour(s), le ${day(now.due)}.`) : "";
+}
+
+function personView(o){
+  const mine=o===me, goals=goalsOf(o), arch=goalsOf(o,true), avg=average(goals.map(g=>progress(g)));
+  return `${mine?"":`<div class="banner"><span>Vous consultez la page de ${esc(name(o))} en lecture seule. Profil actif : ${esc(name(me))}.</span><button class="small" data-act="switch" data-id="${o}">Je suis ${esc(name(o))}</button></div>`}
+  <div class="grid cols">
+    <div class="grid">
+      <section class="card"><div class="row"><h2>Objectifs de ${esc(name(o))}</h2>${mine?`<button class="primary small" data-act="newGoal">+ Ajouter</button>`:""}</div>
+        ${avg!=null?`<div class="muted">Avancement global : <b>${avg} %</b></div>`:""}
+        ${goals.map(g=>goalRow(g,mine)).join("") || `<div class="empty">${SPROUT}<p>Tout commence par un premier objectif.</p>${mine?`<button class="primary" data-act="newGoal">Ajouter mon premier objectif</button>`:""}</div>`}
+        ${arch.length?`<details><summary class="muted">Archives (${arch.length})</summary>${arch.map(g=>goalRow(g,mine)).join("")}</details>`:""}
+      </section>
+      ${chartsCard(o)}
+    </div>
+    <div class="grid">${recapCard(o)}${calendarCard(o)}</div>
+  </div>`;
+}
+
+function duoView(){
+  const p=selected();
+  const side = o => { const r=state.recaps[`${o}_${p.id}`], [st,c]=status(o,p), avg=average(goalsOf(o).map(g=>progress(g)));
+    return `<section class="card"><div class="row"><h2>${esc(name(o))}</h2><span class="badge ${c}">${st}</span></div>
+      <div class="bar"><i style="width:${avg||0}%"></i></div><div class="muted">Avancement global : ${avg??"—"} %</div>
+      ${r?recapBody(r):`<p class="muted">Pas de bilan pour cette quinzaine.</p>`}</section>`; };
+  // Courbe comparée : progression moyenne à chaque quinzaine de l'année
+  const ids = periods(ui.year).map(x=>x.id).filter(id=>OWNERS.some(o=>state.recaps[`${o}_${id}`]));
+  const series = OWNERS.map((o,i)=>({name:name(o),color:i?"#4f81ab":"#4c8a76",values:ids.map(id=>
+    state.recaps[`${o}_${id}`] ? average(Object.entries(state.recaps[`${o}_${id}`].values).filter(([g])=>state.goals[g]&&!state.goals[g].archived).map(([g,v])=>progress(state.goals[g],v))) : null)}));
+  const feed = Object.values(state.recaps)
+    .filter(r=>r.periodId.startsWith(String(ui.year)) && (ui.filterOwner==="all"||r.owner===ui.filterOwner) && (ui.filterMonth==="all"||r.periodId.slice(5,7)===ui.filterMonth))
+    .sort((a,b)=>b.periodId.localeCompare(a.periodId)||a.owner.localeCompare(b.owner));
+  const months = Array.from({length:12},(_,i)=>[String(i+1).padStart(2,"0"),new Date(2000,i,1).toLocaleDateString("fr-FR",{month:"long"})]);
+  return `<h2>Recap &amp; Duo · ${p.label}</h2>
+  <div class="grid two">${OWNERS.map(side).join("")}</div>
+  <section class="card"><h2>Progression comparée ${ui.year}</h2>
+    <div class="muted"><b style="color:#4c8a76">● ${esc(name("a"))}</b> &nbsp; <b style="color:#4f81ab">● ${esc(name("b"))}</b> · moyenne en %</div>
+    ${ids.length?lineChart(ids.map(shortId),series,{label:"Progression comparée"}):`<div class="empty">${SPROUT}<p>Aucun bilan cette année pour l'instant.</p></div>`}</section>
+  <section class="card"><div class="row"><h2>Frise des recaps</h2><div class="selects">
+      <select data-filter="filterOwner" aria-label="Personne"><option value="all">Nous deux</option>${OWNERS.map(o=>`<option value="${o}" ${ui.filterOwner===o?"selected":""}>${esc(name(o))}</option>`).join("")}</select>
+      <select data-filter="filterMonth" aria-label="Mois"><option value="all">Toute l'année</option>${months.map(([v,t])=>`<option value="${v}" ${ui.filterMonth===v?"selected":""}>${t}</option>`).join("")}</select></div></div>
+    <div class="timeline">${feed.map(r=>`<article><div class="row"><b>${findPeriod(r.periodId).label} · ${esc(name(r.owner))}</b><span class="badge ${r.locked?"b-ok":"b-wip"}">${r.locked?"Validé":"En cours"}</span></div>${recapBody(r)}</article>`).join("") || `<p class="muted">Aucun recap avec ces filtres.</p>`}</div></section>`;
+}
+
+/* =========================================================
+   10. RENDU
+   ========================================================= */
+function renderSync(){
+  const mode = !db ? (CLOUD&&!lsGet(LS.key)?"Mode local (clé à saisir)":"Mode démo local") : online ? "Synchronisé" : "Hors ligne";
+  $("#sync").innerHTML = `<span class="dot ${(db&&!online)||syncError?"off":""}"></span>${esc(syncError||mode)}${lastSync?" · "+stamp(lastSync):""}`;
+}
+function render(){
+  const year=new Date().getFullYear(), ys=new Set([year-1,year,year+1,year+2,ui.year]);
+  for (const r of Object.values(state.recaps)) ys.add(Number(r.periodId.slice(0,4)));
+  $("#year").innerHTML=[...ys].sort().map(y=>`<option ${y===ui.year?"selected":""}>${y}</option>`).join("");
+  if (!periods(ui.year).some(p=>p.id===ui.period)) { const c=currentPeriod(); ui.period = c.year===ui.year?c.id:periods(ui.year)[0].id; }
+  $("#period").innerHTML=periods(ui.year).map(p=>`<option value="${p.id}" ${p.id===ui.period?"selected":""}>${p.label}</option>`).join("");
+  $("#nav").innerHTML=[["a",name("a")],["b",name("b")],["duo","Recap & Duo"]].map(([k,t])=>`<button data-act="tab" data-id="${k}" ${ui.tab===k?'aria-current="page"':""}>${esc(t)}${k===me?" •":""}</button>`).join("");
+  $("#view").innerHTML = reminder() + (ui.tab==="duo"?duoView():personView(ui.tab));
+  renderSync();
+}
+/* Une synchro distante ne doit pas interrompre une saisie en cours. */
+let pending=false;
+function softRender(){ if ($("#view").contains(document.activeElement) && document.activeElement.matches("input,textarea,select")) { pending=true; renderSync(); } else render(); }
+document.addEventListener("focusout",()=>setTimeout(()=>{ if(pending && !$("#view").contains(document.activeElement)){pending=false;render()} },100));
+
+/* =========================================================
+   11. FENÊTRES : objectif, paramètres, clé
+   ========================================================= */
+const dlg=$("#dlg");
+function openDlg(html){ dlg.innerHTML=html; dlg.showModal(); }
+
+function goalForm(g){
+  const v = g || {title:"",category:CATEGORIES[0],type:"numeric",direction:"up",start:0,current:"",target:"",unit:"",frequency:""};
+  openDlg(`<form id="goalForm" data-id="${g?g.id:""}"><h2>${g?"Modifier l'objectif":"Nouvel objectif"}</h2><p></p>
+    <label>Titre<input name="title" required maxlength="100" value="${esc(v.title)}" placeholder="Lire 15 min par jour"></label>
+    <label>Catégorie<input name="category" list="cats" value="${esc(v.category)}"><datalist id="cats">${CATEGORIES.map(c=>`<option value="${c}">`).join("")}</datalist></label>
+    <label>Type de suivi<select name="type">${[["numeric","Valeur cible numérique"],["habit","Habitude / fréquence"],["status","Statut qualitatif"]].map(([k,t])=>`<option value="${k}" ${v.type===k?"selected":""}>${t}</option>`).join("")}</select></label>
+    <div data-show="numeric"><label>Sens<select name="direction"><option value="up">Atteindre (monter)</option><option value="down" ${v.direction==="down"?"selected":""}>Descendre</option></select></label></div>
+    <div data-show="habit"><label>Fréquence<input name="frequency" value="${esc(v.frequency)}" placeholder="par jour, par semaine…"></label></div>
+    <div data-show="numeric habit"><div class="grid two">
+      <label data-show="numeric">Valeur de départ<input name="start" inputmode="decimal" value="${esc(v.start)}"></label>
+      <label data-show="numeric">Valeur actuelle<input name="current" inputmode="decimal" value="${esc(v.current)}" placeholder="= départ"></label>
+      <label>Cible<input name="target" inputmode="decimal" value="${esc(v.target)}"></label>
+      <label>Unité<input name="unit" value="${esc(v.unit)}" placeholder="kg, min, €, pages, %"></label></div></div>
+    <div data-show="status"><label>Statut actuel<select name="statusValue">${STATUSES.map(s=>`<option ${v.current===s?"selected":""}>${s}</option>`).join("")}</select></label></div>
+    <div class="row"><button type="button" data-act="close">Annuler</button><button class="primary">Enregistrer</button></div></form>`);
+  toggleGoalFields();
+}
+function toggleGoalFields(){
+  const type=dlg.querySelector("[name=type]").value;
+  dlg.querySelectorAll("[data-show]").forEach(el=>el.hidden=!el.dataset.show.split(" ").includes(type));
+}
+
+function settingsForm(){
+  const s=state.settings;
+  openDlg(`<form id="settingsForm"><div class="row"><h2>Paramètres</h2><button type="button" class="small" data-act="close">Fermer</button></div><p></p>
+    ${OWNERS.map(o=>`<div class="grid two"><label>Prénom ${o.toUpperCase()}<input name="name_${o}" required maxlength="30" value="${esc(name(o))}"></label>
+      <label>Code PIN ${state.users[o].pin?"(défini)":"(facultatif)"}<input name="pin_${o}" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="${state.users[o].pin?"laisser vide = inchangé":"4 chiffres"}"></label></div>
+      ${state.users[o].pin?`<label><input type="checkbox" name="nopin_${o}" style="width:auto"> Supprimer le PIN de ${esc(name(o))}</label>`:""}`).join("")}
+    <div class="grid two"><label>1er point du mois<input name="d1" type="number" min="1" max="27" value="${s.periodDays[0]}"></label>
+      <label>2e point du mois<input name="d2" type="number" min="2" max="28" value="${s.periodDays[1]}"></label></div>
+    <label>Suivi des retards à partir du<input name="startDate" type="date" value="${esc(s.startDate)}"></label>
+    <button class="primary">Enregistrer</button></form><hr style="border:0;border-top:1px solid var(--line);margin:1rem 0">
+    <h3>Sauvegarde</h3><div class="row" style="justify-content:flex-start">
+      <button data-act="json">Exporter JSON</button><button data-act="csv">Exporter CSV</button>
+      <label style="margin:0"><button type="button" data-act="pick">Importer JSON</button><input type="file" id="importFile" accept=".json,application/json" hidden></label></div><p></p>
+    <div class="row" style="justify-content:flex-start">${db?"":`<button data-act="demo">Recharger la démo</button>`}<button class="danger" data-act="wipe">Tout effacer</button>
+      ${CLOUD?`<button data-act="key">Clé de partage</button>`:""}</div>`);
+}
+function askKey(){
+  openDlg(`<form id="keyForm"><h2>Clé de partage</h2><p class="muted">Saisissez la même clé sur vos deux appareils (24 caractères minimum). Gardez-la privée : elle donne accès à vos données.</p>
+    <label>Clé<input name="key" required minlength="24" maxlength="64" pattern="[A-Za-z0-9_\\-]+" value="${esc(lsGet(LS.key)||"")}" autocomplete="off"></label>
+    <div class="row"><button type="button" data-act="genKey">Générer une clé</button><button type="button" data-act="close">Plus tard</button><button class="primary">Se connecter</button></div></form>`);
+}
+
+/* =========================================================
+   12. ACTIONS
+   ========================================================= */
+function download(filename, text, type){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=filename; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function exportCSV(){
+  const cell=v=>{let s=String(v??""); if(/^[=+\-@\t\r]/.test(s) && isNaN(s)) s="'"+s; return `"${s.replace(/"/g,'""')}"`};
+  const rows=[["Periode","Debut","Fin","Personne","Statut","Humeur","Objectif","Valeur","Unite","Note"]];
+  for (const o of OWNERS) for (const r of recapsOf(o)) {
+    const p=findPeriod(r.periodId), entries=Object.entries(r.values);
+    for (const [id,v] of entries.length?entries:[["",""]])
+      rows.push([r.periodId,isoDay(p.start),isoDay(p.end),name(o),r.locked?"Validé":"En cours",r.mood||"",state.goals[id]?.title||"",typeof v==="number"?String(v).replace(".",","):v,state.goals[id]?.unit||"",r.note]);
+  }
+  // Séparateur « ; » et BOM : s'ouvre directement en colonnes dans Excel en français.
+  download("recaps.csv","\ufeff"+rows.map(r=>r.map(cell).join(";")).join("\r\n"),"text/csv;charset=utf-8");
+}
+function compress(file){
+  return new Promise((resolve,reject)=>{
+    const img=new Image(), url=URL.createObjectURL(file);
+    img.onload=()=>{ const k=Math.min(1,700/Math.max(img.width,img.height)), c=document.createElement("canvas");
+      c.width=img.width*k; c.height=img.height*k; c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg",.65)); };
+    img.onerror=()=>{URL.revokeObjectURL(url);reject()}; img.src=url;
+  });
+}
+function switchProfile(o){
+  const pin=state.users[o].pin;
+  if (pin) { const x=prompt(`Code PIN de ${name(o)}`); if (x===null) return; if (hash(x)!==pin) return toast("Code incorrect"); }
+  else if (!confirm(`Saisir en tant que ${name(o)} ?`)) return;
+  me=o; lsSet(LS.me,o); ui.tab=o; render(); toast(`Profil actif : ${name(o)}`);
+}
+/** Brouillon en mémoire du formulaire affiché. */
+function draft(){
+  const key=$("#recapForm").dataset.key;
+  if (!drafts[key]) { const s=state.recaps[key]; drafts[key]={values:{...(s?.values||{})},note:s?.note||"",mood:s?.mood||0,photo:s?.photo||""}; }
+  return drafts[key];
+}
+async function saveRecap(lock){
+  const key=$("#recapForm").dataset.key, [owner,periodId]=key.split("_"), d=draft(), values={}, patch={};
+  if (owner!==me) return;
+  for (const el of document.querySelectorAll("#recapForm [data-goal]")) {
+    const g=state.goals[el.dataset.goal];
+    if (g.type==="status") values[g.id]=el.value;
+    else if (el.value.trim()!=="") { const n=num(el.value); if (n===null) { el.focus(); return toast(`Valeur invalide : ${g.title}`); } values[g.id]=n; }
+  }
+  if (lock && !d.mood) return toast("Choisissez un ressenti avant de verrouiller");
+  patch[`recaps/${key}`]={owner,periodId,values,note:d.note,mood:d.mood,photo:d.photo,locked:lock,updatedAt:Date.now(),updatedBy:me};
+  // La valeur actuelle d'un objectif vient du bilan le plus récent qui le renseigne.
+  for (const [id,v] of Object.entries(values)) {
+    const newer=recapsOf(owner).some(r=>r.periodId>periodId && r.values[id]!=null);
+    if (!newer) patch[`goals/${id}`]={...state.goals[id],current:v,updatedAt:Date.now(),updatedBy:me};
+  }
+  delete drafts[key]; document.activeElement?.blur(); await write(patch);
+  if (!syncError) toast(lock?"Recap verrouillé":"Brouillon enregistré");
+}
+
+document.addEventListener("click", async e=>{
+  const b=e.target.closest("[data-act]"); if (!b) return;
+  const {act,id}=b.dataset, g=state.goals[id];
+  if (act==="tab") { ui.tab=id; render(); window.scrollTo(0,0); }
+  else if (act==="period") { ui.period=id; render(); $("#recap")?.scrollIntoView({behavior:"smooth",block:"nearest"}); }
+  else if (act==="goto") { ui.year=Number(id.slice(0,4)); ui.period=id; ui.tab=me; render(); $("#recap")?.scrollIntoView({behavior:"smooth"}); }
+  else if (act==="switch") switchProfile(id);
+  else if (act==="newGoal") goalForm();
+  else if (act==="editGoal") goalForm(g);
+  else if (act==="archive") { await write({[`goals/${id}`]:{...g,archived:!g.archived,updatedAt:Date.now(),updatedBy:me}}); toast(g.archived?"Objectif restauré":"Objectif archivé"); }
+  else if (act==="delGoal") { if (confirm(`Supprimer « ${g.title} » ? Archiver conserve ses courbes.`)) await write({[`goals/${id}`]:null}); }
+  else if (act==="unlock") { const key=`${me}_${ui.period}`; await write({[`recaps/${key}`]:{...state.recaps[key],locked:false,updatedAt:Date.now(),updatedBy:me}}); }
+  else if (act==="mood") { draft().mood=Number(b.dataset.v); b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)); }
+  else if (act==="noPhoto") { draft().photo=""; render(); }
+  else if (act==="close") dlg.close();
+  else if (act==="json") download(`sauvegarde-${isoDay(today())}.json`,JSON.stringify(state,null,2),"application/json");
+  else if (act==="csv") exportCSV();
+  else if (act==="pick") $("#importFile").click();
+  else if (act==="demo") { if (confirm("Remplacer les données locales par la démo ?")) { const cur=state, d=demoData(); state=cur; await replaceAll(d); dlg.close(); } }
+  else if (act==="wipe") { if (confirm("Effacer tous les objectifs et recaps ? Exportez d'abord si besoin.")) { const s=emptyState(); s.users=state.users; s.settings={...state.settings,startDate:isoDay(today())}; await replaceAll(s); dlg.close(); toast("Données effacées"); } }
+  else if (act==="key") { dlg.close(); askKey(); }
+  else if (act==="genKey") { const a=crypto.getRandomValues(new Uint8Array(20)); const f=dlg.querySelector("[name=key]"); f.value=[...a].map(x=>x.toString(16).padStart(2,"0")).join(""); f.select(); }
+});
+$("#settingsBtn").onclick=settingsForm;
+$("#year").onchange=e=>{ ui.year=Number(e.target.value); ui.period=null; render(); };
+$("#period").onchange=e=>{ ui.period=e.target.value; render(); };
+
+document.addEventListener("input", e=>{
+  if (!e.target.closest("#recapForm")) return;
+  if (e.target.dataset.goal) { const v=e.target.value, g=state.goals[e.target.dataset.goal]; const d=draft(); if (g.type==="status") d.values[g.id]=v; else if (v==="") delete d.values[g.id]; else d.values[g.id]=v; }
+  if (e.target.name==="note") draft().note=e.target.value;
+});
+document.addEventListener("change", async e=>{
+  const t=e.target;
+  if (t.dataset.filter) { ui[t.dataset.filter]=t.value; t.blur(); render(); }
+  else if (t.name==="type" && t.closest("#goalForm")) toggleGoalFields();
+  else if (t.name==="photo" && t.files[0]) { try { const d=draft(); d.photo=await compress(t.files[0]); t.blur(); render(); } catch { toast("Image illisible"); } }
+  else if (t.id==="importFile" && t.files[0]) {
+    try { const data=JSON.parse(await t.files[0].text()); if (!data.goals && !data.recaps) throw 0;
+      if (confirm("Remplacer toutes les données par ce fichier ?")) { await replaceAll(data); dlg.close(); toast("Import terminé"); }
+    } catch { toast("Fichier JSON non reconnu"); }
+  }
+});
+document.addEventListener("submit", async e=>{
+  e.preventDefault();
+  const f=e.target, v=Object.fromEntries(new FormData(f));
+  if (f.id==="recapForm") return saveRecap(e.submitter?.name==="lock");
+  if (f.id==="keyForm") { lsSet(LS.key,v.key.trim()); return location.reload(); }
+  if (f.id==="goalForm") {
+    const old=state.goals[f.dataset.id], type=v.type, id=old?.id||uid();
+    let start=0,target=0,current=0;
+    if (type==="status") current=v.statusValue;
+    else {
+      target=num(v.target); if (target===null) return toast("Indiquez une cible chiffrée");
+      if (type==="numeric") { start=num(v.start)??0; current=num(v.current)??start;
+        if (v.direction==="down" ? target>=start : target<=start) return toast("Le sens choisi ne correspond pas au départ et à la cible"); }
+      else current=old?.type==="habit"?old.current:0;
+    }
+    await write({[`goals/${id}`]:{id,owner:old?.owner||me,title:v.title.trim(),category:v.category.trim()||"Perso",type,direction:v.direction,
+      frequency:type==="habit"?v.frequency.trim():"",unit:type==="status"?"":v.unit.trim(),start,current,target,archived:old?.archived||false,updatedAt:Date.now(),updatedBy:me}});
+    dlg.close(); toast("Objectif enregistré");
+  }
+  if (f.id==="settingsForm") {
+    const d1=Number(v.d1), d2=Number(v.d2);
+    if (!(d1>=1 && d2>d1 && d2<=28)) return toast("Le 2e point doit suivre le 1er (jours 1 à 28)");
+    const patch={"settings/periodDays":[d1,d2],"settings/startDate":v.startDate};
+    for (const o of OWNERS) patch[`users/${o}`]={name:v[`name_${o}`].trim()||name(o), pin:v[`nopin_${o}`]?"":v[`pin_${o}`]?hash(v[`pin_${o}`]):state.users[o].pin};
+    await write(patch); dlg.close(); toast("Paramètres enregistrés");
+  }
+});
+
+ui.tab=me;
+connect();
+</script>
+</body>
+</html>
