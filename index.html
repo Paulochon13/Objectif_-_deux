@@ -83,6 +83,16 @@ svg.ic{width:18px;height:18px;vertical-align:-4px;fill:none;stroke:currentColor;
 .check{display:flex;gap:.5rem;align-items:center;color:var(--ink);font-weight:400;margin-bottom:.35rem}
 .check input{width:auto;margin:0}
 .help{background:var(--mint);border-radius:14px;padding:.6rem .8rem;font-size:.85rem;margin:0 0 .8rem}
+.head{display:flex;align-items:center;gap:.5rem}
+.head h3{flex:1;min-width:0;overflow-wrap:anywhere}
+.menu{position:relative}
+.menu summary{list-style:none;cursor:pointer;padding:0 .45rem;border-radius:99px;color:var(--soft);font-weight:800}
+.menu summary::-webkit-details-marker{display:none}
+.menu div{position:absolute;right:0;top:100%;z-index:4;display:grid;gap:.3rem;padding:.4rem;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);min-width:130px}
+.fold>summary{cursor:pointer;color:var(--soft);font-size:.85rem;font-weight:700}
+.card>.fold[data-fold="calendar"]>summary{font-size:1.15rem;color:var(--ink);font-weight:800}
+.rg .moods{flex-wrap:nowrap;justify-content:space-between}
+.rg .moods button{flex:1;font-size:1.15rem;padding:.25rem 0}
 </style>
 </head>
 <body>
@@ -307,7 +317,7 @@ function demoData(){
 /* =========================================================
    6. ÉTAT D'INTERFACE
    ========================================================= */
-const ui = { tab:"a", year:new Date().getFullYear(), period:null, filterOwner:"all", filterMonth:"all", cat:"all", state:"all", sort:"progDesc", open:new Set() };
+const ui = { tab:"a", year:new Date().getFullYear(), period:null, filterOwner:"all", filterMonth:"all", cat:"all", state:"all", sort:"progDesc", open:new Set(), extra:new Set(), filtersOpen:false, calendarOpen:false };
 const drafts = {};                         // saisies de bilan non enregistrées
 let me = OWNERS.includes(lsGet(LS.me)) ? lsGet(LS.me) : "a";
 const name = o => state.users[o].name;
@@ -395,10 +405,10 @@ function chartsCard(o){
     const target = hasRhythm(g) ? expected(g,h.at(-1).id) : hasSteps(g) ? g.steps.length : Number(g.target);
     const first = hasRhythm(g) ? h[0].v : Number(g.start)||0, delta=round(last-first);
     return `<div class="goal"><h3>${esc(g.title)}</h3>
-      <div class="muted">Avant : ${fmt(first)} → Après : <b>${fmt(last)} ${esc(unit)}</b> (${delta>0?"+":""}${fmt(delta)}) · ${hasRhythm(g)?"attendu par quinzaine":"cible"} : ${fmt(target)} (pointillés)</div>
+      <div class="muted">${fmt(first)} → <b>${fmt(last)} ${esc(unit)}</b> · cible ${fmt(target)}</div>
       ${lineChart(h.map(p=>shortId(p.id)), [{values:h.map(p=>p.v),color:"#4c8a76"}], {target,label:"Évolution : "+g.title})}</div>`;
   }).join("");
-  return `<section class="card"><h2>Évolution</h2>${items || `<div class="empty">${SPROUT}<p>Les courbes apparaîtront après votre premier bilan chiffré.</p></div>`}</section>`;
+  return items ? `<section class="card"><h2>Évolution</h2>${items}</section>` : "";
 }
 
 /* =========================================================
@@ -407,21 +417,19 @@ function chartsCard(o){
 function goalRow(g, mine){
   const pct = progress(g);
   let detail;
-  if (hasRhythm(g)) { const h=historyOf(g,true).at(-1);
-    detail = `${g.times} fois par ${g.per==="day"?"jour":"semaine"}${g.minutes?` · ${fmt(g.minutes)} min`:""} · ${h?`dernier bilan : ${fmt(h.v)} / ${expected(g,h.id)} séances`:"aucun bilan"}`; }
+  if (hasRhythm(g)) detail = `${g.times}× / ${g.per==="day"?"jour":"semaine"}${g.minutes?` · ${fmt(g.minutes)} min`:""}`;
   else if (hasSteps(g)) detail = `${g.done?.length||0} / ${g.steps.length} étapes`;
   else if (g.type==="status") detail = esc(g.current||STATUSES[0]);
-  else if (g.type==="habit") detail = `${fmt(g.current)} / ${fmt(g.target)} ${esc(g.unit)} ${esc(g.frequency)} · <b>touchez « Modifier » pour définir le rythme</b>`;
-  else detail = `${fmt(g.current)} / ${fmt(g.target)} ${esc(g.unit)} · départ ${fmt(g.start)}`;
+  else detail = `${fmt(g.current)} / ${fmt(g.target)} ${esc(g.unit)}${g.type==="habit"?" · rythme à définir (⋯ Modifier)":""}`;
+  if (g.due) detail += ` · avant le ${day(new Date(g.due+"T00:00"))}`;
   return `<div class="goal">
-    <div class="row"><h3>${esc(g.title)}</h3><span class="badge">${esc(g.category)}</span></div>
-    <div class="bar" role="progressbar" aria-label="${esc(g.title)}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-    <div class="row muted"><span>${detail}</span><b>${pct} %</b></div>
-    ${g.due?`<div class="muted">${esc(pace(g))}</div>`:""}
-    <div class="row muted"><span>${createdAt(g)?`Créé le ${day(new Date(createdAt(g)))} · `:""}modifié par ${esc(name(g.updatedBy||g.owner))} ${stamp(g.updatedAt)}</span>
-    ${mine?`<span><button class="small ghost" data-act="editGoal" data-id="${g.id}">Modifier</button>
+    <div class="head"><h3>${esc(g.title)}</h3><b>${pct} %</b>
+    ${mine?`<details class="menu"><summary aria-label="Actions pour ${esc(g.title)}">⋯</summary><div>
+      <button class="small ghost" data-act="editGoal" data-id="${g.id}">Modifier</button>
       <button class="small ghost" data-act="archive" data-id="${g.id}">${g.archived?"Restaurer":"Archiver"}</button>
-      <button class="small ghost danger" data-act="delGoal" data-id="${g.id}">Supprimer</button></span>`:""}</div></div>`;
+      <button class="small ghost danger" data-act="delGoal" data-id="${g.id}">Supprimer</button></div></details>`:""}</div>
+    <div class="bar" role="progressbar" aria-label="${esc(g.title)}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    <div class="muted">${detail}</div></div>`;
 }
 const SORTS = {progDesc:"Du + au − avancé",progAsc:"Du − au + avancé",recent:"Créés récemment",old:"Plus anciens",upd:"Modifiés récemment",due:"Échéance proche",title:"Titre (A → Z)"};
 function filtered(goals){
@@ -431,29 +439,29 @@ function filtered(goals){
   return list.sort(by[ui.sort]);
 }
 function filterBar(goals){
-  if (!goals.length) return "";
+  if (goals.length<4 && ui.cat==="all" && ui.state==="all") return "";
   const opt=(v,t,cur)=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(t)}</option>`;
   const cats=[...new Set(goals.map(g=>g.category))].sort((a,b)=>a.localeCompare(b,"fr"));
-  return `<div class="filters">
+  return `<details class="fold" data-fold="filters" ${ui.filtersOpen?"open":""}><summary>Filtrer et trier</summary><div class="filters">
     <select data-filter="cat" aria-label="Catégorie">${opt("all","Toutes catégories",ui.cat)}${cats.map(c=>opt(c,c,ui.cat)).join("")}</select>
     <select data-filter="state" aria-label="Avancement">${opt("all","Tous",ui.state)}${opt("open","En cours",ui.state)}${opt("done","Atteints",ui.state)}</select>
-    <select data-filter="sort" aria-label="Trier">${Object.entries(SORTS).map(([v,t])=>opt(v,t,ui.sort)).join("")}</select></div>`;
+    <select data-filter="sort" aria-label="Trier">${Object.entries(SORTS).map(([v,t])=>opt(v,t,ui.sort)).join("")}</select></div></details>`;
 }
 
 function calendarCard(o){
-  return `<section class="card"><div class="row"><h2>Calendrier ${ui.year}</h2><span class="muted">${periods(ui.year).filter(p=>state.recaps[`${o}_${p.id}`]?.locked).length} / 24 validés</span></div>
+  return `<section class="card"><details class="fold" data-fold="calendar" ${ui.calendarOpen?"open":""}><summary>Calendrier · ${periods(ui.year).filter(p=>state.recaps[`${o}_${p.id}`]?.locked).length}/24</summary>
   <div class="periods">${periods(ui.year).map(p=>{const [t,c]=status(o,p);
     return `<button class="${c}" data-act="period" data-id="${p.id}" aria-pressed="${p.id===ui.period}" title="${p.label} : ${t}">${p.short}<br>${c==="b-ok"?"✓":c==="b-late"?"!":c==="b-wip"?"…":"·"}</button>`}).join("")}</div>
-  <p class="muted">✓ Validé · … En cours · ! En retard · · À faire / hors suivi</p></section>`;
+  </details></section>`;
 }
 
 function recapCard(o){
   const p=selected(), key=`${o}_${p.id}`, saved=state.recaps[key], mine=o===me;
   const [st,cls]=status(o,p);
-  const head = `<div class="row"><h2>Recap · ${p.label}</h2><span class="badge ${cls}">${st}</span></div><div class="muted">Point d'étape le ${day(p.due)}</div>`;
-  const author = saved ? `<p class="muted">Enregistré par ${esc(name(saved.updatedBy||o))} · ${stamp(saved.updatedAt)}</p>` : "";
+  const head = `<div class="row"><h2>Recap · ${p.label}</h2><span class="badge ${cls}">${st}</span></div>`;
+  
   if (!mine || saved?.locked)
-    return `<section class="card" id="recap">${head}${saved?recapBody(saved):`<div class="empty">${SPROUT}<p>Pas encore de bilan pour cette quinzaine.</p></div>`}${author}
+    return `<section class="card" id="recap">${head}${saved?recapBody(saved):`<div class="empty">${SPROUT}<p>Pas encore de bilan pour cette quinzaine.</p></div>`}
       ${mine?`<button data-act="unlock">Déverrouiller pour modifier</button>`:""}</section>`;
   if (p.start > today()) return `<section class="card" id="recap">${head}<p class="muted">Cette quinzaine n'a pas encore commencé.</p></section>`;
   const d = drafts[key] ? {...drafts[key], done:drafts[key].done||makeDraft(key).done} : makeDraft(key), goals = filtered(goalsOf(o)), all = goalsOf(o);
@@ -461,8 +469,8 @@ function recapCard(o){
   const blocks = [...goals, ...all.filter(g=>!goals.includes(g))].map(g=>recapBlock(g,d)).join("");
   return `<section class="card" id="recap">${head}
     <form id="recapForm" data-key="${key}">${blocks || `<p class="muted">Ajoutez un objectif pour faire votre bilan.</p>`}
-      <div class="row" style="margin-top:.6rem"><button type="submit" name="save">Enregistrer le brouillon</button>
-      <button type="submit" name="lock" class="primary">Verrouiller le recap</button></div>${author}
+      <div class="row" style="margin-top:.6rem"><button type="submit" name="save">Enregistrer</button>
+      <button type="submit" name="lock" class="primary">Verrouiller</button></div>
     </form></section>`;
 }
 function makeDraft(key){
@@ -477,16 +485,17 @@ function recapBlock(g,d){
   if (hasSteps(g)) field = g.steps.map((t,i)=>`<label class="check"><input type="checkbox" data-step="${g.id}" value="${i}" ${d.done[g.id]?.includes(i)?"checked":""}>${esc(t)}</label>`).join("");
   else if (g.type==="status") field = `<label>Statut<select data-goal="${g.id}">${STATUSES.map(s=>`<option ${(d.values[g.id]??g.current)===s?"selected":""}>${s}</option>`).join("")}</select></label>`;
   else {
-    const label = hasRhythm(g) ? `Séances faites (attendu : ${expected(g,ui.period)})` : g.type==="cumul" ? `Ajouté cette quinzaine (${g.unit})` : `Valeur du moment (${g.unit} ${g.frequency||""})`;
+    const label = hasRhythm(g) ? `Séances faites (attendu : ${expected(g,ui.period)})` : g.type==="cumul" ? `Ajouté cette quinzaine (${g.unit})` : `Valeur du moment (${g.unit})`;
     const hint = g.type==="numeric"||(g.type==="habit"&&!g.times) ? `Dernière : ${fmt(g.current)}` : g.type==="cumul" ? `Total actuel : ${fmt(g.current)}` : "0";
     field = `<label>${esc(label)}<input data-goal="${g.id}" inputmode="decimal" value="${esc(v)}" placeholder="${esc(hint)}"></label>`;
   }
   const mood = MOODS.find(m=>m[0]===String(e.mood));
   return `<details class="rg" data-g="${g.id}" ${ui.open.has(g.id)?"open":""}><summary>${esc(g.title)} ${mood?mood[1]:""}</summary>${field}
-    <label>Ressenti</label><div class="moods">${MOODS.map(([m,i,t])=>`<button type="button" data-act="mood" data-g="${g.id}" data-v="${m}" aria-pressed="${String(e.mood)===m}" title="${t}">${i} ${t}</button>`).join("")}</div>
-    <label>Réussites, blocages, ajustements<textarea data-note="${g.id}" maxlength="2000">${esc(e.note)}</textarea></label>
-    <label>Photo (facultative)<input type="file" data-photo="${g.id}" accept="image/*"></label>
-    ${e.photo?`<img class="photo" src="${e.photo}" alt="Photo : ${esc(g.title)}"><button type="button" class="small ghost danger" data-act="noPhoto" data-g="${g.id}">Retirer la photo</button>`:""}</details>`;
+    <div class="moods" role="group" aria-label="Ressenti">${MOODS.map(([m,i,t])=>`<button type="button" data-act="mood" data-g="${g.id}" data-v="${m}" aria-pressed="${String(e.mood)===m}" title="${t}" aria-label="${t}">${i}</button>`).join("")}</div>
+    <details class="fold" data-fold="${g.id}" ${e.note||e.photo||ui.extra.has(g.id)?"open":""}><summary>+ Note ou photo</summary>
+    <label><textarea data-note="${g.id}" maxlength="2000" aria-label="Note" placeholder="Réussites, blocages, ajustements">${esc(e.note)}</textarea></label>
+    <input type="file" data-photo="${g.id}" accept="image/*" aria-label="Photo">
+    ${e.photo?`<img class="photo" src="${e.photo}" alt="Photo : ${esc(g.title)}"><button type="button" class="small ghost danger" data-act="noPhoto" data-g="${g.id}">Retirer la photo</button>`:""}</details></details>`;
 }
 
 function valueText(g,v){
@@ -528,7 +537,7 @@ function personView(o){
   <div class="grid cols">
     <div class="grid">
       <section class="card"><div class="row"><h2>Objectifs de ${esc(name(o))}</h2>${mine?`<button class="primary small" data-act="newGoal">+ Ajouter</button>`:""}</div>
-        ${avg!=null?`<div class="muted">Avancement global : <b>${avg} %</b></div>`:""}
+        ${avg!=null?`<div class="muted">Global : <b>${avg} %</b></div>`:""}
         ${filterBar(goals)}
         ${goals.length && !filtered(goals).length ? `<p class="muted">Aucun objectif avec ces filtres.</p>` : ""}
         ${filtered(goals).map(g=>goalRow(g,mine)).join("") || goals.length && " " || `<div class="empty">${SPROUT}<p>Tout commence par un premier objectif.</p>${mine?`<button class="primary" data-act="newGoal">Ajouter mon premier objectif</button>`:""}</div>`}
@@ -570,7 +579,7 @@ function duoView(){
    ========================================================= */
 function renderSync(){
   const mode = !db ? (CLOUD&&!lsGet(LS.key)?"Mode local (clé à saisir)":"Mode démo local") : online ? "Synchronisé" : "Hors ligne";
-  $("#sync").innerHTML = `<span class="dot ${(db&&!online)||syncError?"off":""}"></span>${esc(syncError||mode)}${lastSync?" · "+stamp(lastSync):""}`;
+  $("#sync").innerHTML = `<span class="dot ${(db&&!online)||syncError?"off":""}"></span>${esc(syncError||mode)}${lastSync&&db&&!online?" · dernière synchro "+stamp(lastSync):""}`;
 }
 function render(){
   const year=new Date().getFullYear(), ys=new Set([year-1,year,year+1,year+2,ui.year]);
@@ -725,6 +734,7 @@ async function saveRecap(lock){
 }
 
 document.addEventListener("click", async e=>{
+  document.querySelectorAll(".menu[open]").forEach(m=>{ if(!m.contains(e.target)) m.open=false; });
   const b=e.target.closest("[data-act]"); if (!b) return;
   const {act,id}=b.dataset, g=state.goals[id];
   if (act==="tab") { ui.tab=id; render(); window.scrollTo(0,0); }
@@ -758,7 +768,9 @@ document.addEventListener("input", e=>{
   if (t.dataset.note) entry(t.dataset.note).note=t.value;
   if (t.dataset.step) draft().done[t.dataset.step]=[...document.querySelectorAll(`[data-step="${t.dataset.step}"]:checked`)].map(x=>Number(x.value));
 });
-document.addEventListener("toggle", e=>{ const g=e.target.dataset?.g; if (g) ui.open[e.target.open?"add":"delete"](g); }, true);
+document.addEventListener("toggle", e=>{ const {g,fold}=e.target.dataset||{}, on=e.target.open;
+  if (g) ui.open[on?"add":"delete"](g);
+  if (fold==="filters"||fold==="calendar") ui[fold+"Open"]=on; else if (fold) ui.extra[on?"add":"delete"](fold); }, true);
 document.addEventListener("change", async e=>{
   const t=e.target;
   if (t.dataset.filter) { ui[t.dataset.filter]=t.value; t.blur(); render(); }
